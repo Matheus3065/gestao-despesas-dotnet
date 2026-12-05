@@ -11,8 +11,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<GestaoDespesas.Api.Services.TokenService>();
 
 // Add services to the container.
-
-builder.Services.AddControllers();
+// Serialize enums as strings (e.g. "Monthly") instead of numbers in JSON,
+// which makes the API easier to read and use
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(
+            new System.Text.Json.Serialization.JsonStringEnumConverter());
+    });
 
 // Register Swagger generator, which builds the OpenAPI spec and powers the Swagger UI
 builder.Services.AddEndpointsApiExplorer();

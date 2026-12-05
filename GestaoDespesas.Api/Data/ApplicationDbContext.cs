@@ -18,6 +18,7 @@ namespace GestaoDespesas.Api.Data
         public DbSet<Category> Categories { get; set; } 
         public DbSet<Expense> Expenses { get; set; } 
         public DbSet<Income> Incomes { get; set; }
+        public DbSet<RecurringExpense> RecurringExpenses { get; set; }
 
         // Additional EF Core configuration that goes beyond simple property attributes
 protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -33,6 +34,10 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
     modelBuilder.Entity<Income>()
         .Property(i => i.Amount)
         .HasPrecision(18, 2);
+
+    modelBuilder.Entity<RecurringExpense>()
+    .Property(r => r.Amount)
+    .HasPrecision(18, 2);    
 }
     }
 }
