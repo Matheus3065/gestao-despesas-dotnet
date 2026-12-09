@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using GestaoDespesas.Api.Data;
 using GestaoDespesas.Api.DTOs;
 using GestaoDespesas.Api.Models;
+using GestaoDespesas.Api.Services;
 
 namespace GestaoDespesas.Api.Controllers;
 
@@ -16,10 +17,12 @@ namespace GestaoDespesas.Api.Controllers;
 public class RecurringExpensesController : ControllerBase
 {
     private readonly ApplicationDbContext _context;
+    private readonly RecurringExpenseService _service;
 
-    public RecurringExpensesController(ApplicationDbContext context)
+    public RecurringExpensesController(ApplicationDbContext context, RecurringExpenseService service)
     {
         _context = context;
+        _service = service;
     }
 
     private string GetUserId()
@@ -182,6 +185,17 @@ public class RecurringExpensesController : ControllerBase
 
         return NoContent();
     }
+
+    // POST /api/recurringexpenses/generate
+// Creates all missing expenses (up to today) from the user's active rules.
+// Safe to call multiple times: already generated occurrences are skipped.
+[HttpPost("generate")]
+public async Task<IActionResult> Generate()
+{
+    var created = await _service.GenerateDueExpensesAsync(GetUserId(), DateTime.UtcNow);
+
+    return Ok(new { ExpensesCreated = created });
+}
 
     // DELETE /api/recurringexpenses/{id}
     // Deleting a rule does not delete expenses that were already generated from it.

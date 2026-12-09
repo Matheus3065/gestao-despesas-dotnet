@@ -10,6 +10,9 @@ var builder = WebApplication.CreateBuilder(args);
 // Register TokenService so it can be injected into controllers via dependency injection
 builder.Services.AddScoped<GestaoDespesas.Api.Services.TokenService>();
 
+// Register the service that generates expenses from recurring expense rules
+builder.Services.AddScoped<GestaoDespesas.Api.Services.RecurringExpenseService>();
+
 // Add services to the container.
 // Serialize enums as strings (e.g. "Monthly") instead of numbers in JSON,
 // which makes the API easier to read and use
