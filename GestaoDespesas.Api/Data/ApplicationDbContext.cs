@@ -19,6 +19,7 @@ namespace GestaoDespesas.Api.Data
         public DbSet<Expense> Expenses { get; set; } 
         public DbSet<Income> Incomes { get; set; }
         public DbSet<RecurringExpense> RecurringExpenses { get; set; }
+        public DbSet<MonthlyBudget> MonthlyBudgets { get; set; }
 
         // Additional EF Core configuration that goes beyond simple property attributes
 protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -38,6 +39,16 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
     modelBuilder.Entity<RecurringExpense>()
     .Property(r => r.Amount)
     .HasPrecision(18, 2);    
+
+    modelBuilder.Entity<MonthlyBudget>()
+    .Property(b => b.Amount)
+    .HasPrecision(18, 2);
+
+    //Guarantees a single budget per user per month at the database level,
+    //even if two requests arrive at the same time
+    modelBuilder.Entity<MonthlyBudget>()
+        .HasIndex(b => new { b.UserId, b.Year, b.Month })
+        .IsUnique();
 }
     }
 }
