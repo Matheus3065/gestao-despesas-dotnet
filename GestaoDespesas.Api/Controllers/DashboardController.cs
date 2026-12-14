@@ -79,6 +79,14 @@ public class DashboardController : ControllerBase
 
         var totalExpenses = byCategory.Sum(x => x.Total);
 
+        // The (decimal?) cast lets FirstOrDefault return null when no budget exists,
+        // instead of 0, so "no budget" is distinguishable from "budget of zero"
+
+        var budget = await _context.MonthlyBudgets
+            .Where(b => b.UserId == userId && b.Year == y && b.Month == m)
+            .Select(b => (decimal?)b.Amount)
+            .FirstOrDefaultAsync();
+
         var summary = new DashboardSummaryDto
         {
             Year = y,
@@ -86,6 +94,11 @@ public class DashboardController : ControllerBase
             TotalIncome = totalIncome,
             TotalExpenses = totalExpenses,
             Balance = totalIncome - totalExpenses,
+            Budget = budget,
+            BudgetRemaining = budget - totalExpenses,
+            BudgetUsedPercentage = budget.HasValue && budget.Value > 0
+            ? Math.Round(totalExpenses / budget.Value * 100, 1)
+    : null,
             ExpensesByCategory = byCategory
                 .Select(x => new CategoryTotalDto
                 {
