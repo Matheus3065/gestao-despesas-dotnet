@@ -71,6 +71,14 @@ public class AuthController : ControllerBase
             return Unauthorized("Invalid email or password.");
         }
 
+        // Checked after the password on purpose: only someone who knows the correct
+        // password learns that the account is blocked, so attackers cannot use this
+        // to discover which accounts exist or which are blocked
+        if (await _userManager.IsLockedOutAsync(user))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, "This account has been blocked.");
+        }
+
         // Load the user's roles (e.g. "Admin") so they can be embedded in the token
         var roles = await _userManager.GetRolesAsync(user);
         var token = _tokenService.GenerateToken(user, roles);
