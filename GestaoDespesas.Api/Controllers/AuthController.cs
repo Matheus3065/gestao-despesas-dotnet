@@ -71,7 +71,9 @@ public class AuthController : ControllerBase
             return Unauthorized("Invalid email or password.");
         }
 
-        var token = _tokenService.GenerateToken(user);
+        // Load the user's roles (e.g. "Admin") so they can be embedded in the token
+        var roles = await _userManager.GetRolesAsync(user);
+        var token = _tokenService.GenerateToken(user, roles);
         var expirationMinutes = int.Parse(_configuration["Jwt:ExpirationInMinutes"]!);
 
         return Ok(new AuthResponseDto

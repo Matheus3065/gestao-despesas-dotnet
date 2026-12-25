@@ -18,7 +18,7 @@ public class TokenService
     }
 
     // Generates a signed JWT for the given user, embedding their id and email as claims
-    public string GenerateToken(IdentityUser user)
+    public string GenerateToken(IdentityUser user, IList<string> roles)
     {
         var jwtKey = _configuration["Jwt:Key"]!;
         var jwtIssuer = _configuration["Jwt:Issuer"];
@@ -32,6 +32,12 @@ public class TokenService
             new Claim(JwtRegisteredClaimNames.Email, user.Email ?? string.Empty),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
         };
+
+        // Add role claims
+        foreach (var role in roles)
+        {
+            claims.Add(new Claim("role", role));
+        }
 
         // Create the signing credentials using secret key (HMAC-SHA256 algorithm)
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey));

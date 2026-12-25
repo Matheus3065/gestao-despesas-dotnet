@@ -92,11 +92,16 @@ builder.Services.AddAuthentication(options =>
         ValidateIssuerSigningKey = true,
         ValidIssuer = jwtIssuer,
         ValidAudience = jwtAudience,
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+        // Because MapInboundClaims is off, claims keep their short JWT names.
+        // These tell ASP.NET which claims hold the user name and the roles.
+        NameClaimType = "sub",
+        RoleClaimType = "role",
     };
 });
 
 var app = builder.Build();
+await IdentitySeeder.SeedAdminAsync(app.Services, app.Configuration);
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
