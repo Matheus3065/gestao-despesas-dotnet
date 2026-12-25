@@ -67,7 +67,15 @@ builder.Services.AddIdentity<IdentityUser, IdentityRole>()
     .AddDefaultTokenProviders();
 
 // Read JWT settings from appsettings.json
-var jwtKey = builder.Configuration["Jwt:Key"]!;
+// Fail fast with a clear message instead of a confusing error later on.
+// HMAC-SHA256 needs a key of at least 32 characters.
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || jwtKey.Length < 32)
+{
+    throw new InvalidOperationException(
+        "Jwt:Key is missing or shorter than 32 characters. " +
+        "Set it with 'dotnet user-secrets' (development) or the Jwt__Key environment variable.");
+}
 var jwtIssuer = builder.Configuration["Jwt:Issuer"]!;
 var jwtAudience = builder.Configuration["Jwt:Audience"]!;
 
