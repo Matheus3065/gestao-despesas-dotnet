@@ -14,14 +14,15 @@ namespace GestaoDespesas.Api.Controllers;
 [Route("api/[controller]")]
 [Authorize(Roles = "Admin")]
 public class AdminController : ControllerBase
-{
-    private readonly UserManager<IdentityUser> _userManager;
+{  
+     private readonly UserManager<IdentityUser> _userManager;      
+     private readonly ApplicationDbContext _context;
 
-    public AdminController(UserManager<IdentityUser> userManager)
+    public AdminController(UserManager<IdentityUser> userManager, ApplicationDbContext context)
     {
         _userManager = userManager;
+        _context = context;
     }
-
     // GET /api/admin/ping
     // Temporary endpoint to verify role-based authorization works
     [HttpGet("ping")]
@@ -97,4 +98,51 @@ public class AdminController : ControllerBase
 
         return NoContent();
     }
+
+    // GET /api/admin/stats
+// Returns application-wide usage statistics
+[HttpGet("stats")]
+public async Task<ActionResult<AdminStatsDto>> GetStats()
+{
+    var now = DateTimeOffset.UtcNow;
+
+    // Current month window: [first day of this month, first day of next month)
+    var monthStart = new DateTime(now.Year, now.Month, 1);
+    var monthEnd = monthStart.AddMonths(1);
+
+    var totalUsers = await _userManager.Users.CountAsync();
+
+    var blockedUsers = await _userManager.Users
+        .CountAsync(u => u.LockoutEnd != null && u.LockoutEnd > now);
+
+    // Users who recorded an expense OR an income this month.
+    // Union removes duplicates, so a user with both is counted once.
+    var expenseUserIds = _context.Expenses
+        .Where(e => e.Date >= monthStart && e.Date < monthEnd)
+        .Select(e => e.UserId);
+
+    var incomeUserIds = _context.Incomes
+        .Where(i => i.Date >= monthStart && i.Date < monthEnd)
+        .Select(i => i.UserId);
+
+    var activeUsers = await expenseUserIds.Union(incomeUserIds).CountAsync();
+
+    var expensesAmountThisMonth = await _context.Expenses
+        .Where(e => e.Date >= monthStart && e.Date < monthEnd)
+        .SumAsync(e => (decimal?)e.Amount) ?? 0m;
+
+    var stats = new AdminStatsDto
+    {
+        TotalUsers = totalUsers,
+        BlockedUsers = blockedUsers,
+        TotalCategories = await _context.Categories.CountAsync(),
+        TotalExpenses = await _context.Expenses.CountAsync(),
+        TotalIncomes = await _context.Incomes.CountAsync(),
+        ActiveRecurringRules = await _context.RecurringExpenses.CountAsync(r => r.IsActive),
+        UsersWithActivityThisMonth = activeUsers,
+        ExpensesAmountThisMonth = expensesAmountThisMonth
+    };
+
+    return Ok(stats);
+}
 }
