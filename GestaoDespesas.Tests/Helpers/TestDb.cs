@@ -25,7 +25,7 @@ public sealed class TestDb : IDisposable
             .UseSqlite(_connection)
             .Options;
 
-        Context = new ApplicationDbContext(options);
+        Context = new SqliteTestDbContext(options);
 
         // Builds the schema from the EF model (tables, indexes, constraints).
         Context.Database.EnsureCreated();
