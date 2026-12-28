@@ -1,0 +1,46 @@
+name: CI
+
+# When the workflow runs: on every push to main and on every pull request targeting main
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    # A fresh Linux machine provided by GitHub, with nothing of yours installed
+    runs-on: ubuntu-latest
+    steps:
+      # Downloads the repository code into the machine
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      # Installs the .NET 9 SDK (the same major version used locally)
+      - name: Set up .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Restore packages
+        run: dotnet restore
+
+      # Release mode, like production. --no-restore reuses the step above.
+      - name: Build
+        run: dotnet build --no-restore --configuration Release
+
+      # Runs all the xUnit tests. They use in-memory SQLite, so no database is needed.
+      - name: Test
+        run: dotnet test --no-build --configuration Release --verbosity normal
+
+  docker-build:
+    runs-on: ubuntu-latest
+    # Only runs if build-and-test succeeded
+    needs: build-and-test
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      # Proves that the Dockerfile still builds a valid image
+      - name: Build Docker image
+        run: docker build -t gestao-despesas-api .
