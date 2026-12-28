@@ -109,6 +109,16 @@ builder.Services.AddAuthentication(options =>
 });
 
 var app = builder.Build();
+
+// Apply any pending EF Core migrations at startup. On a brand new database
+// (e.g. the Docker one) this creates the whole schema; on an up-to-date
+// database it does nothing. It must run BEFORE the seeder, which needs the tables.
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await db.Database.MigrateAsync();
+}
+
 await IdentitySeeder.SeedAdminAsync(app.Services, app.Configuration);
 
 // Configure the HTTP request pipeline.

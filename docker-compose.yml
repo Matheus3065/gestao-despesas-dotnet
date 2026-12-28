@@ -1,0 +1,39 @@
+# Runs the API and its SQL Server database together: docker compose up
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SA_PASSWORD}
+    volumes:
+      # Named volume: data survives container restarts and "docker compose down"
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      # Marks the database as "healthy" only when it accepts queries.
+      # $$ is how Compose escapes a literal $ (the shell expands it inside the container).
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy   # wait for SQL Server to be ready before starting the API
+    environment:
+      # Development enables Swagger UI (it is only mapped in Development in Program.cs)
+      ASPNETCORE_ENVIRONMENT: Development
+      # ".NET configuration": double underscore (__) is the equivalent of ":" in appsettings.json
+      # The host name "db" is the service name above; Docker resolves it automatically
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=GestaoDespesasDb;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
+      Jwt__Key: ${JWT_KEY}
+      Admin__Email: ${ADMIN_EMAIL}
+      Admin__Password: ${ADMIN_PASSWORD}
+    ports:
+      - "8080:8080"   # host:container -> http://localhost:8080/swagger
+
+volumes:
+  sqldata:
